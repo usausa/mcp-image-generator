@@ -69,7 +69,7 @@ public sealed class GenerationTools
     // Tools
     //--------------------------------------------------------------------------------
 
-    [McpServerTool(Name = ToolNames.GenerateImage, Title = "Generate image", Destructive = false, OpenWorld = true)]
+    [McpServerTool(Name = ToolNames.GenerateImage, Title = "Generate image", Destructive = true, OpenWorld = true)]
     [Description("Generates an image asset from a text prompt with the Foundry image model (gpt-image) and saves it to disk. The model renders 1024x1024, 1024x1536 or 1536x1024; pass width/height to get the final asset size (the server crops to the aspect ratio and resizes with SkiaSharp). Takes 30 seconds to several minutes per image. Returns the saved file path(s), image size and token usage.")]
     public Task<CallToolResult> GenerateImageAsync(
         [Description("Text prompt describing the image. Include style, subject, composition and background; add 'no text, no watermark' for assets.")] string prompt,
@@ -107,7 +107,7 @@ public sealed class GenerationTools
         return ExecuteAsync(ToolNames.GenerateImage, arguments, progress, cancellationToken);
     }
 
-    [McpServerTool(Name = ToolNames.EditImage, Title = "Edit image", Destructive = false, OpenWorld = true)]
+    [McpServerTool(Name = ToolNames.EditImage, Title = "Edit image", Destructive = true, OpenWorld = true)]
     [Description("Generates an image from one or more reference images and a text prompt with the Foundry image model (images/edits), e.g. redraw a character in another style, keep a character identity, or apply a composition. Refer to the references in the prompt as 'image 1', 'image 2' in order. Same sizing, output and post-processing options as generate_image.")]
     public Task<CallToolResult> EditImageAsync(
         [Description("Text prompt describing the desired result and how to use the reference images.")] string prompt,

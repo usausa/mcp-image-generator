@@ -95,7 +95,7 @@ public sealed class ImageTools
     // Resize
     //--------------------------------------------------------------------------------
 
-    [McpServerTool(Name = ToolNames.ResizeImage, Title = "Resize image", Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = ToolNames.ResizeImage, Title = "Resize image", Destructive = true, OpenWorld = false)]
     [Description("Resizes an image file to a target size or scale factor and saves the result. Use fit to control how the aspect ratio is handled.")]
     public Task<CallToolResult> ResizeImageAsync(
         [Description(ImageParameters.InputDescription)] string input,
@@ -126,7 +126,7 @@ public sealed class ImageTools
     // Crop
     //--------------------------------------------------------------------------------
 
-    [McpServerTool(Name = ToolNames.CropImage, Title = "Crop image", Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = ToolNames.CropImage, Title = "Crop image", Destructive = true, OpenWorld = false)]
     [Description("Crops an image file either by a rectangle (x, y, width, height) or by an aspect ratio with an anchor (the largest region of that ratio), and saves the result without resizing.")]
     public Task<CallToolResult> CropImageAsync(
         [Description(ImageParameters.InputDescription)] string input,
@@ -170,7 +170,7 @@ public sealed class ImageTools
     // Trim
     //--------------------------------------------------------------------------------
 
-    [McpServerTool(Name = ToolNames.TrimImage, Title = "Trim image", Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = ToolNames.TrimImage, Title = "Trim image", Destructive = true, OpenWorld = false)]
     [Description("Removes transparent or solid-color margins around the content of an image file (auto-detected from the corners unless color is given), optionally adds padding, and saves the result.")]
     public Task<CallToolResult> TrimImageAsync(
         [Description(ImageParameters.InputDescription)] string input,
@@ -198,7 +198,7 @@ public sealed class ImageTools
     // Convert
     //--------------------------------------------------------------------------------
 
-    [McpServerTool(Name = ToolNames.ConvertImage, Title = "Convert image", Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = ToolNames.ConvertImage, Title = "Convert image", Destructive = true, OpenWorld = false)]
     [Description("Converts an image file to png, jpeg or webp (re-encoding with the given quality) and saves the result. Transparent areas become white in jpeg.")]
     public Task<CallToolResult> ConvertImageAsync(
         [Description(ImageParameters.InputDescription)] string input,
@@ -217,7 +217,7 @@ public sealed class ImageTools
     // Transparent
     //--------------------------------------------------------------------------------
 
-    [McpServerTool(Name = ToolNames.MakeTransparent, Title = "Make transparent", Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = ToolNames.MakeTransparent, Title = "Make transparent", Destructive = true, OpenWorld = false)]
     [Description("Makes a background color of an image file transparent (auto-detected from the corners unless color is given) and saves the result as png or webp. Useful for icons and sprites rendered on a solid background.")]
     public Task<CallToolResult> MakeTransparentAsync(
         [Description(ImageParameters.InputDescription)] string input,
@@ -245,7 +245,7 @@ public sealed class ImageTools
     // Export
     //--------------------------------------------------------------------------------
 
-    [McpServerTool(Name = ToolNames.ExportImageSizes, Title = "Export image sizes", Destructive = false, OpenWorld = false)]
+    [McpServerTool(Name = ToolNames.ExportImageSizes, Title = "Export image sizes", Destructive = true, OpenWorld = false)]
     [Description("Exports one image (typically a 1024x1024 icon) to a set of sizes in a single call, using a platform preset (favicon, pwa, android, ios, windows, scales) or explicit square sizes. Optionally writes a multi-size .ico. Files are written into outputPath (a directory).")]
     public Task<CallToolResult> ExportImageSizesAsync(
         [Description(ImageParameters.InputDescription)] string input,

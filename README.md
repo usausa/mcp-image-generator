@@ -58,7 +58,7 @@ Settings come from `appsettings.json` next to the executable; environment variab
 |---------|---------|-------------|
 | `http_ports` | `12080` | HTTP port |
 | `ImageGenerator:Endpoint` | *(required)* | Foundry resource endpoint, e.g. `https://<resource>.services.ai.azure.com/` |
-| `ImageGenerator:DeploymentName` | `gpt-image-2` | Image model deployment name |
+| `ImageGenerator:DeploymentName` | `gpt-image-2.5-sunburst` | Image model deployment name |
 | `ImageGenerator:ApiKey` | *(required)* | Foundry API key (prefer the environment variable `ImageGenerator__ApiKey`) |
 | `ImageGenerator:ApiVersion` | `2025-04-01-preview` | Images API version |
 | `ImageGenerator:OutputPath` | `output` | Default output directory (relative to the executable) |
@@ -71,7 +71,7 @@ Settings come from `appsettings.json` next to the executable; environment variab
 | `ImageGenerator:Defaults` | `1024x1024` / `high` / `png` / `80` | Default size, quality, format and compression |
 | `ImageProcessing:MaxDimension` | `4096` | Maximum output width / height |
 | `ImageProcessing:JpegQuality` / `WebpQuality` | `80` | Default encoding quality |
-| `Prometheus:Uri` | `http://0.0.0.0:9464` | Prometheus metrics listener (empty disables) |
+| `Prometheus:Uri` | `http://localhost:9464` | Prometheus metrics listener (empty disables) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | *(unset)* | Environment variable; when set, logs, metrics and traces are also exported via OTLP |
 
 ## 🔌 Connecting clients

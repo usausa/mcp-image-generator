@@ -36,6 +36,10 @@ public sealed class McpToolTests
             names.Order(StringComparer.Ordinal));
 
         // Parameters resolved from DI and CancellationToken are not part of the schema
+        var writers = tools.Where(static tool => tool.JsonSchema.GetProperty("properties").TryGetProperty("overwrite", out _)).ToArray();
+        Assert.Equal(8, writers.Length);
+        Assert.All(writers, static tool => Assert.True(tool.ProtocolTool.Annotations?.DestructiveHint));
+
         var generate = tools.First(static x => x.Name == ToolNames.GenerateImage);
         var properties = generate.JsonSchema.GetProperty("properties").EnumerateObject().Select(static x => x.Name).ToArray();
         Assert.Contains("prompt", properties);
