@@ -67,7 +67,7 @@ Settings come from `appsettings.json` next to the executable; environment variab
 | `ImageGenerator:RequestTimeoutMinutes` | `10` | Timeout per Foundry request |
 | `ImageGenerator:MaxConcurrency` | `2` | Concurrent Foundry requests |
 | `ImageGenerator:MaxCount` | `4` | Maximum images per call |
-| `ImageGenerator:RetentionDays` | `7` | Days to keep files in the default output directory (`0` disables) |
+| `ImageGenerator:RetentionDays` | `7` | Days to keep automatically named images in the default output directory (`0` disables) |
 | `ImageGenerator:Defaults` | `1024x1024` / `high` / `png` / `80` | Default size, quality, format and compression |
 | `ImageProcessing:MaxDimension` | `4096` | Maximum output width / height |
 | `ImageProcessing:JpegQuality` / `WebpQuality` | `80` | Default encoding quality |

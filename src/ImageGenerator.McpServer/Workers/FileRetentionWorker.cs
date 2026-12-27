@@ -1,9 +1,10 @@
 namespace ImageGenerator.McpServer.Workers;
 
+using System.Text.RegularExpressions;
+
 using ImageGenerator.McpServer.Services;
 
-// Periodically deletes old files in the default output directory. Files saved to an explicit outputPath are not affected
-public sealed class FileRetentionWorker : BackgroundService
+public sealed partial class FileRetentionWorker : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
 
@@ -54,7 +55,10 @@ public sealed class FileRetentionWorker : BackgroundService
         }
     }
 
-    private int Cleanup(string directory, DateTime cutoff)
+    [GeneratedRegex(@"\A(?:generate|edit|resize|crop|trim|convert|transparent)-[0-9]{8}-[0-9]{6}-[0-9]{2,}-[0-9a-f]{6}\.(?:png|jpg|webp)\z", RegexOptions.CultureInvariant)]
+    private static partial Regex AutomaticImageName();
+
+    internal int Cleanup(string directory, DateTime cutoff)
     {
         if (!Directory.Exists(directory))
         {
@@ -64,7 +68,7 @@ public sealed class FileRetentionWorker : BackgroundService
         var deleted = 0;
         foreach (var file in Directory.EnumerateFiles(directory))
         {
-            if (File.GetLastWriteTime(file) >= cutoff)
+            if (!AutomaticImageName().IsMatch(Path.GetFileName(file)) || (File.GetLastWriteTime(file) >= cutoff))
             {
                 continue;
             }
