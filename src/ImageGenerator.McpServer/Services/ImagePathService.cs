@@ -20,6 +20,8 @@ public sealed class ImagePathService
 
     public string OutputRoot { get; }
 
+    internal bool HasInputRestrictions => inputRoots.Length > 0;
+
     public ImagePathService(ImageGeneratorSetting setting, TimeProvider timeProvider)
     {
         this.timeProvider = timeProvider;
@@ -62,12 +64,7 @@ public sealed class ImagePathService
 
     public string ResolveInputDirectory(string? path)
     {
-        if (String.IsNullOrWhiteSpace(path))
-        {
-            return OutputRoot;
-        }
-
-        var fullPath = Path.GetFullPath(Path.Combine(OutputRoot, path.Trim()));
+        var fullPath = String.IsNullOrWhiteSpace(path) ? OutputRoot : Path.GetFullPath(Path.Combine(OutputRoot, path.Trim()));
         if (!IsUnderRoots(fullPath, inputRoots))
         {
             throw new AppException(AppErrorCode.InputNotAllowed, $"Reading '{path}' is not allowed. Allowed directories: {String.Join(", ", inputRoots)}");
@@ -172,6 +169,16 @@ public sealed class ImagePathService
         }
     }
 
+    internal Task WriteOutputAsync(string path, ReadOnlyMemory<byte> data, bool overwrite, CancellationToken cancellationToken)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (!IsUnderRoots(fullPath, outputRoots))
+        {
+            throw new AppException(AppErrorCode.OutputNotAllowed, $"Writing to '{path}' is not allowed.");
+        }
+        return WriteAsync(fullPath, data, overwrite, cancellationToken);
+    }
+
     public static async Task WriteAsync(string path, ReadOnlyMemory<byte> data, bool overwrite, CancellationToken cancellationToken)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -197,7 +204,7 @@ public sealed class ImagePathService
     public bool IsInOutputRoot(string path)
     {
         var directory = Path.GetDirectoryName(Path.GetFullPath(path));
-        return (directory is not null) && directory.Equals(OutputRoot, PathComparison);
+        return (directory is not null) && directory.Equals(OutputRoot, PathComparison) && IsSafeResourcePath(path);
     }
 
     //--------------------------------------------------------------------------------
@@ -215,6 +222,10 @@ public sealed class ImagePathService
         return fullPath;
     }
 
+    internal bool CanReadInputFile(string path) => IsUnderRoots(Path.GetFullPath(path), inputRoots);
+
+    internal bool IsSafeResourcePath(string path) => IsUnderRoots(Path.GetFullPath(path), [OutputRoot]);
+
     private static string NormalizeRoot(string path) =>
         Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
 
@@ -227,12 +238,36 @@ public sealed class ImagePathService
 
         foreach (var root in roots)
         {
-            if (fullPath.Equals(root, PathComparison) || fullPath.StartsWith(root + Path.DirectorySeparatorChar, PathComparison))
+            var prefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
+            if ((fullPath.Equals(root, PathComparison) || fullPath.StartsWith(prefix, PathComparison)) && !ContainsLink(root, fullPath))
             {
                 return true;
             }
         }
 
+        return false;
+    }
+
+    private static bool ContainsLink(string root, string path)
+    {
+        var current = path;
+        while ((current is not null) && (current.Length > root.Length))
+        {
+            try
+            {
+                if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                {
+                    return true;
+                }
+            }
+            catch (FileNotFoundException)
+            {
+            }
+            catch (DirectoryNotFoundException)
+            {
+            }
+            current = Path.GetDirectoryName(current);
+        }
         return false;
     }
 }

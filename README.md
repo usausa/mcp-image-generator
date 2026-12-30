@@ -62,7 +62,7 @@ Settings come from `appsettings.json` next to the executable; environment variab
 | `ImageGenerator:ApiKey` | *(required)* | Foundry API key (prefer the environment variable `ImageGenerator__ApiKey`) |
 | `ImageGenerator:ApiVersion` | `2025-04-01-preview` | Images API version |
 | `ImageGenerator:OutputPath` | `output` | Default output directory (relative to the executable) |
-| `ImageGenerator:InputRoots` / `OutputRoots` | `[]` | Directories the tools may read from / write to (empty = anywhere) |
+| `ImageGenerator:InputRoots` / `OutputRoots` | `[]` | Directories the tools may read from / write to (empty = anywhere; configured roots reject symbolic links and junctions below the root) |
 | `ImageGenerator:MaxRetries` | `5` | Retries on 429 / 5xx / timeouts |
 | `ImageGenerator:RequestTimeoutMinutes` | `10` | Timeout per Foundry request |
 | `ImageGenerator:MaxConcurrency` | `2` | Concurrent Foundry requests |
@@ -129,7 +129,7 @@ The server knows nothing about your project; style, naming and target sizes come
 
 ## 🗂️ Resources
 
-Files in the default output directory are exposed as `generated-image://<file>` resources (listed and readable as binary), and tool results include a resource link for files saved there.
+Regular files in the default output directory are exposed as `generated-image://<file>` resources (listed and readable as binary), and tool results include a resource link for files saved there. Symbolic links and junctions below the output root are excluded.
 
 ## 📊 Metrics
 

@@ -196,7 +196,7 @@ public sealed class GenerationTools
                 }
 
                 var path = plan.OutputPaths[index - 1];
-                await ImagePathService.WriteAsync(path, data, arguments.Overwrite, cancellationToken);
+                await paths.WriteOutputAsync(path, data, arguments.Overwrite, cancellationToken);
 
                 var info = ImageProcessingService.GetInfo(data);
                 var image = new SavedImage { Path = path, Width = info.Width, Height = info.Height, Format = plan.Format, Bytes = data.Length };

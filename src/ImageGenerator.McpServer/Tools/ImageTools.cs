@@ -73,8 +73,13 @@ public sealed class ImageTools
             var root = paths.ResolveInputDirectory(directory);
 
             var files = new DirectoryInfo(root)
-                .EnumerateFiles("*", recursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly)
-                .Where(static f => ImagePathService.IsSupportedImageFile(f.Name))
+                .EnumerateFiles("*", new EnumerationOptions
+                {
+                    RecurseSubdirectories = recursive,
+                    IgnoreInaccessible = false,
+                    AttributesToSkip = paths.HasInputRestrictions ? FileAttributes.ReparsePoint : 0
+                })
+                .Where(f => ImagePathService.IsSupportedImageFile(f.Name) && paths.CanReadInputFile(f.FullName))
                 .OrderByDescending(static f => f.LastWriteTimeUtc)
                 .Take(limit);
 
@@ -83,7 +88,8 @@ public sealed class ImageTools
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var data = await File.ReadAllBytesAsync(file.FullName, cancellationToken);
+                var inputPath = paths.ResolveInputPath(file.FullName, "directory");
+                var data = await File.ReadAllBytesAsync(inputPath, cancellationToken);
                 var info = ImageProcessingService.GetInfo(data);
                 images.Add(new ListedImage(file.Name, file.FullName, info.Width, info.Height, info.Format, file.Length, file.LastWriteTime.ToString("O", CultureInfo.InvariantCulture)));
             }
@@ -296,7 +302,7 @@ public sealed class ImageTools
                 cancellationToken.ThrowIfCancellationRequested();
 
                 var result = processing.Resize(data, entry.Width, entry.Height, null, fitMode, color, format, encodeQuality);
-                await ImagePathService.WriteAsync(path, result, overwrite, cancellationToken);
+                await paths.WriteOutputAsync(path, result, overwrite, cancellationToken);
                 images.Add(new SavedImage { Path = path, Width = entry.Width, Height = entry.Height, Format = format, Bytes = result.Length });
                 logger.InfoImageSaved(ToolNames.ExportImageSizes, path, entry.Width, entry.Height, result.Length);
 
@@ -310,7 +316,7 @@ public sealed class ImageTools
             if ((icoPath is not null) && (icoEntries.Count > 0))
             {
                 var icoData = IcoWriter.Write(icoEntries);
-                await ImagePathService.WriteAsync(icoPath, icoData, overwrite, cancellationToken);
+                await paths.WriteOutputAsync(icoPath, icoData, overwrite, cancellationToken);
                 exportedIco = new ExportedIco(icoPath, icoEntries.Select(static x => x.Size).ToArray(), icoData.Length);
                 logger.InfoImageSaved(ToolNames.ExportImageSizes, icoPath, 0, 0, icoData.Length);
             }
@@ -398,7 +404,7 @@ public sealed class ImageTools
             var outputFile = paths.CreateFilePaths(output, prefix, 1, arguments.Overwrite)[0];
 
             var result = operation(new ProcessingContext(data, info, output.Format, quality));
-            await ImagePathService.WriteAsync(outputFile, result, arguments.Overwrite, cancellationToken);
+            await paths.WriteOutputAsync(outputFile, result, arguments.Overwrite, cancellationToken);
 
             var resultInfo = ImageProcessingService.GetInfo(result);
             logger.InfoImageSaved(tool, outputFile, resultInfo.Width, resultInfo.Height, result.Length);

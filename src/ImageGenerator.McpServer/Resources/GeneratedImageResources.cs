@@ -41,7 +41,7 @@ public static class GeneratedImageResources
         var resources = new List<Resource>();
         if (Directory.Exists(paths.OutputRoot))
         {
-            foreach (var file in new DirectoryInfo(paths.OutputRoot).EnumerateFiles().Where(static f => ImagePathService.IsSupportedImageFile(f.Name)).OrderByDescending(static f => f.LastWriteTimeUtc).Take(MaxEntries))
+            foreach (var file in new DirectoryInfo(paths.OutputRoot).EnumerateFiles().Where(f => ImagePathService.IsSupportedImageFile(f.Name) && paths.IsSafeResourcePath(f.FullName)).OrderByDescending(static f => f.LastWriteTimeUtc).Take(MaxEntries))
             {
                 var format = ImageFormats.FromExtension(file.Extension) ?? ImageFormats.Png;
                 resources.Add(new Resource
@@ -73,6 +73,10 @@ public static class GeneratedImageResources
 
         var paths = context.Services!.GetRequiredService<ImagePathService>();
         var path = Path.Combine(paths.OutputRoot, name);
+        if (!paths.IsSafeResourcePath(path))
+        {
+            throw new McpException($"Resource is not allowed: {uri}");
+        }
         if (!File.Exists(path))
         {
             throw new McpException($"Resource not found: {uri}");
