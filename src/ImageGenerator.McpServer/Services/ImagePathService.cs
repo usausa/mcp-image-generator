@@ -1,12 +1,13 @@
 namespace ImageGenerator.McpServer.Services;
 
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 
 using ImageGenerator.McpServer.Errors;
 
 public sealed record OutputTarget(string Path, bool IsDirectory, string Format);
 
-public sealed class ImagePathService
+public sealed partial class ImagePathService
 {
     private const int CopyBufferSize = 81920;
 
@@ -155,6 +156,12 @@ public sealed class ImagePathService
         return paths;
     }
 
+    // The automatic file names created by CreateFilePaths
+    [GeneratedRegex(@"\A[a-z]+-[0-9]{8}-[0-9]{6}-[0-9]{2}-[0-9a-f]{6}\.(?:png|jpg|webp)\z", RegexOptions.CultureInvariant)]
+    private static partial Regex AutomaticFileName();
+
+    public static bool IsAutomaticFileName(string name) => AutomaticFileName().IsMatch(name);
+
     public static void EnsureWritable(IEnumerable<string> paths, bool overwrite)
     {
         if (overwrite)
@@ -221,8 +228,6 @@ public sealed class ImagePathService
 
         return fullPath;
     }
-
-    internal bool CanReadInputFile(string path) => IsUnderRoots(Path.GetFullPath(path), inputRoots);
 
     internal bool IsSafeResourcePath(string path) => IsUnderRoots(Path.GetFullPath(path), [OutputRoot]);
 

@@ -160,6 +160,7 @@ public sealed class GenerationTools
         using var activity = instrument.ActivitySource.StartActivity(tool);
 
         logger.InfoToolStarted(tool);
+        var saved = new List<(SavedImage Image, ReadOnlyMemory<byte> Data)>();
 
         try
         {
@@ -170,7 +171,7 @@ public sealed class GenerationTools
             activity?.SetTag("image.format", plan.Format);
             activity?.SetTag("image.count", plan.Count);
 
-            var saved = new List<(SavedImage Image, ReadOnlyMemory<byte> Data)>(plan.Count);
+            saved.Capacity = plan.Count;
             var usages = new List<ImageUsage>(plan.Count);
             for (var index = 1; index <= plan.Count; index++)
             {
@@ -195,10 +196,10 @@ public sealed class GenerationTools
                     data = processing.Fit(data, plan.Width, plan.Height, plan.Fit, plan.Format, plan.EncodeQuality);
                 }
 
+                var info = ImageProcessingService.GetInfo(data);
                 var path = plan.OutputPaths[index - 1];
                 await paths.WriteOutputAsync(path, data, arguments.Overwrite, cancellationToken);
 
-                var info = ImageProcessingService.GetInfo(data);
                 var image = new SavedImage { Path = path, Width = info.Width, Height = info.Height, Format = plan.Format, Bytes = data.Length };
                 saved.Add((image, data));
 
@@ -206,7 +207,6 @@ public sealed class GenerationTools
             }
 
             progress.Report(new ProgressNotificationValue { Progress = plan.Count, Total = plan.Count, Message = "Completed" });
-            instrument.AddGeneratedImages(tool, saved.Count);
 
             sw.Stop();
             logger.InfoToolCompleted(tool, saved.Count, sw.Elapsed);
@@ -237,7 +237,7 @@ public sealed class GenerationTools
             status = "error";
             logger.WarnToolFailed(tool, ex.Code, ex.Message);
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-            return ToolResults.Error(ex.Message);
+            return ToolResults.Error(DescribeFailure(ex.Message, saved));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -250,27 +250,34 @@ public sealed class GenerationTools
             status = "error";
             logger.ErrorToolFailed(ex, tool);
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-            return ToolResults.Error($"The request to Foundry failed: {ex.Message}");
+            return ToolResults.Error(DescribeFailure($"The request to Foundry failed: {ex.Message}", saved));
         }
         catch (IOException ex)
         {
             status = "error";
             logger.ErrorToolFailed(ex, tool);
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-            return ToolResults.Error($"File operation failed: {ex.Message}");
+            return ToolResults.Error(DescribeFailure($"File operation failed: {ex.Message}", saved));
         }
         catch (UnauthorizedAccessException ex)
         {
             status = "error";
             logger.ErrorToolFailed(ex, tool);
             activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
-            return ToolResults.Error($"Access denied: {ex.Message}");
+            return ToolResults.Error(DescribeFailure($"Access denied: {ex.Message}", saved));
         }
         finally
         {
+            instrument.AddGeneratedImages(tool, saved.Count);
             instrument.RecordToolCall(tool, status, sw.Elapsed);
         }
     }
+
+    private static string DescribeFailure(string message, List<(SavedImage Image, ReadOnlyMemory<byte> Data)> saved) =>
+        saved.Count == 0
+            ? message
+            : message + Environment.NewLine + "Saved images:" + Environment.NewLine +
+              String.Join(Environment.NewLine, saved.Select(static item => item.Image.Path));
 
     private void RecordTokens(string tool, ImageUsage usage)
     {

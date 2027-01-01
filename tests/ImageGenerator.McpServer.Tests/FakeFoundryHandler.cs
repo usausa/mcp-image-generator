@@ -12,6 +12,8 @@ public sealed class FakeFoundryHandler : HttpMessageHandler
 
     public ReadOnlyMemory<byte> ImageData { get; set; } = TestImages.CreatePng(768, 512, transparent: false);
 
+    public Queue<HttpStatusCode> ResponseStatuses { get; } = new();
+
     public HttpStatusCode StatusCode { get; set; } = HttpStatusCode.OK;
 
     public string ErrorBody { get; set; } = "{\"error\":{\"code\":\"server_error\",\"message\":\"Something went wrong.\"}}";
@@ -22,9 +24,10 @@ public sealed class FakeFoundryHandler : HttpMessageHandler
         var apiKey = request.Headers.TryGetValues("api-key", out var values) ? values.First() : null;
         Requests.Add(new FoundryRequest(request.RequestUri!, apiKey, request.Content?.Headers.ContentType?.MediaType, body));
 
-        if (StatusCode != HttpStatusCode.OK)
+        var status = ResponseStatuses.Count > 0 ? ResponseStatuses.Dequeue() : StatusCode;
+        if (status != HttpStatusCode.OK)
         {
-            return CreateResponse(StatusCode, ErrorBody);
+            return CreateResponse(status, ErrorBody);
         }
 
         var json = JsonSerializer.Serialize(new

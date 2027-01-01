@@ -41,7 +41,7 @@ public static class GeneratedImageResources
         var resources = new List<Resource>();
         if (Directory.Exists(paths.OutputRoot))
         {
-            foreach (var file in new DirectoryInfo(paths.OutputRoot).EnumerateFiles().Where(f => ImagePathService.IsSupportedImageFile(f.Name) && paths.IsSafeResourcePath(f.FullName)).OrderByDescending(static f => f.LastWriteTimeUtc).Take(MaxEntries))
+            foreach (var file in new DirectoryInfo(paths.OutputRoot).EnumerateFiles("*", new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint }).Where(static f => ImagePathService.IsSupportedImageFile(f.Name)).OrderByDescending(static f => f.LastWriteTimeUtc).Take(MaxEntries))
             {
                 var format = ImageFormats.FromExtension(file.Extension) ?? ImageFormats.Png;
                 resources.Add(new Resource

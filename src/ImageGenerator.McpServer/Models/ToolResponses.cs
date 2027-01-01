@@ -1,6 +1,7 @@
 namespace ImageGenerator.McpServer.Models;
 
 // JSON payloads returned in tool results
+// ReSharper disable NotAccessedPositionalProperty.Global
 
 public sealed record GenerateImageResponse(IReadOnlyList<SavedImage> Images, ImageUsage? Usage, double ElapsedSeconds);
 

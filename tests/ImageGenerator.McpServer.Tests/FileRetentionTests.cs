@@ -1,5 +1,6 @@
 namespace ImageGenerator.McpServer;
 
+using ImageGenerator.McpServer.Models;
 using ImageGenerator.McpServer.Services;
 using ImageGenerator.McpServer.Settings;
 using ImageGenerator.McpServer.Workers;
@@ -23,7 +24,9 @@ public sealed class FileRetentionTests
         var directory = Directory.CreateTempSubdirectory();
         try
         {
-            var path = CreateFile(directory.FullName, $"{prefix}-20261201-010203-01-abcdef.png", Cutoff.AddDays(-1));
+            var paths = new ImagePathService(new ImageGeneratorSetting { OutputPath = directory.FullName }, TimeProvider.System);
+            var name = Path.GetFileName(paths.CreateFilePaths(paths.ResolveOutput(null, null, ImageFormats.Png), prefix, 1, false)[0]);
+            var path = CreateFile(directory.FullName, name, Cutoff.AddDays(-1));
             using var worker = CreateWorker(directory.FullName);
             Assert.Equal(1, worker.Cleanup(directory.FullName, Cutoff));
             Assert.False(File.Exists(path));

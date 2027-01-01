@@ -11,6 +11,8 @@ using ModelContextProtocol.Client;
 
 public sealed class TestApplicationFactory : WebApplicationFactory<Program>
 {
+    public int MaxRetries { get; init; }
+
     public FakeFoundryHandler Foundry { get; } = new();
 
     public string OutputDirectory { get; } = Path.Combine(Path.GetTempPath(), $"mcp-image-test-{Guid.NewGuid():N}");
@@ -23,7 +25,7 @@ public sealed class TestApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("ImageGenerator:DeploymentName", "gpt-image-test");
         builder.UseSetting("ImageGenerator:ApiKey", "test-api-key");
         builder.UseSetting("ImageGenerator:OutputPath", OutputDirectory);
-        builder.UseSetting("ImageGenerator:MaxRetries", "0");
+        builder.UseSetting("ImageGenerator:MaxRetries", MaxRetries.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("ImageGenerator:RetentionDays", "0");
 
         // Replace the Foundry HTTP handler with a fake

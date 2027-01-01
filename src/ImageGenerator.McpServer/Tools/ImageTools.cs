@@ -79,7 +79,7 @@ public sealed class ImageTools
                     IgnoreInaccessible = false,
                     AttributesToSkip = paths.HasInputRestrictions ? FileAttributes.ReparsePoint : 0
                 })
-                .Where(f => ImagePathService.IsSupportedImageFile(f.Name) && paths.CanReadInputFile(f.FullName))
+                .Where(static f => ImagePathService.IsSupportedImageFile(f.Name))
                 .OrderByDescending(static f => f.LastWriteTimeUtc)
                 .Take(limit);
 
@@ -88,10 +88,16 @@ public sealed class ImageTools
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var inputPath = paths.ResolveInputPath(file.FullName, "directory");
-                var data = await File.ReadAllBytesAsync(inputPath, cancellationToken);
-                var info = ImageProcessingService.GetInfo(data);
-                images.Add(new ListedImage(file.Name, file.FullName, info.Width, info.Height, info.Format, file.Length, file.LastWriteTime.ToString("O", CultureInfo.InvariantCulture)));
+                var data = await File.ReadAllBytesAsync(file.FullName, cancellationToken);
+                try
+                {
+                    var info = ImageProcessingService.GetInfo(data);
+                    images.Add(new ListedImage(file.Name, file.FullName, info.Width, info.Height, info.Format, file.Length, file.LastWriteTime.ToString("O", CultureInfo.InvariantCulture)));
+                }
+                catch (AppException ex) when (ex.Code == AppErrorCode.ImageDecodeFailed)
+                {
+                    logger.WarnToolFailed(ToolNames.ListImages, ex.Code, file.FullName);
+                }
             }
 
             return ToolResults.Success(new ListImagesResponse(root, images.Count, images));

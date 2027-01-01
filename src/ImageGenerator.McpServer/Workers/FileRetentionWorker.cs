@@ -1,10 +1,9 @@
 namespace ImageGenerator.McpServer.Workers;
 
-using System.Text.RegularExpressions;
-
 using ImageGenerator.McpServer.Services;
 
-public sealed partial class FileRetentionWorker : BackgroundService
+// Periodically deletes old automatically named images in the default output directory
+public sealed class FileRetentionWorker : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromHours(1);
 
@@ -55,9 +54,6 @@ public sealed partial class FileRetentionWorker : BackgroundService
         }
     }
 
-    [GeneratedRegex(@"\A(?:generate|edit|resize|crop|trim|convert|transparent)-[0-9]{8}-[0-9]{6}-[0-9]{2,}-[0-9a-f]{6}\.(?:png|jpg|webp)\z", RegexOptions.CultureInvariant)]
-    private static partial Regex AutomaticImageName();
-
     internal int Cleanup(string directory, DateTime cutoff)
     {
         if (!Directory.Exists(directory))
@@ -68,7 +64,7 @@ public sealed partial class FileRetentionWorker : BackgroundService
         var deleted = 0;
         foreach (var file in Directory.EnumerateFiles(directory))
         {
-            if (!AutomaticImageName().IsMatch(Path.GetFileName(file)) || (File.GetLastWriteTime(file) >= cutoff))
+            if (!ImagePathService.IsAutomaticFileName(Path.GetFileName(file)) || (File.GetLastWriteTime(file) >= cutoff))
             {
                 continue;
             }

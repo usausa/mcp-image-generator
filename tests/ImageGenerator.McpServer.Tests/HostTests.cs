@@ -25,11 +25,13 @@ public sealed class HostTests
         response.EnsureSuccessStatusCode();
     }
 
-    [Fact]
-    public void StartupFailsWithoutEndpoint()
+    [Theory]
+    [InlineData("")]
+    [InlineData("foundry.example.invalid")]
+    public void StartupFailsWithInvalidEndpoint(string endpoint)
     {
         // Arrange
-        using var invalid = factory.WithWebHostBuilder(static builder => builder.UseSetting("ImageGenerator:Endpoint", string.Empty));
+        using var invalid = factory.WithWebHostBuilder(builder => builder.UseSetting("ImageGenerator:Endpoint", endpoint));
 
         // Act & Assert
         Assert.Throws<OptionsValidationException>(invalid.CreateClient);

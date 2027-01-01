@@ -2,7 +2,7 @@ namespace ImageGenerator.McpServer.Models;
 
 public sealed record SizeEntry(string FileName, int Width, int Height);
 
-public sealed record SizePreset(string Name, IReadOnlyList<SizeEntry> Entries, IReadOnlyList<int> IcoSizes, string? IcoFileName);
+public sealed record SizePreset(IReadOnlyList<SizeEntry> Entries, IReadOnlyList<int> IcoSizes, string? IcoFileName);
 
 // Platform presets for export_image_sizes
 public static class SizePresets
@@ -38,7 +38,6 @@ public static class SizePresets
         {
             case Favicon:
                 return new SizePreset(
-                    Favicon,
                     [
                         new SizeEntry($"favicon-16x16{extension}", 16, 16),
                         new SizeEntry($"favicon-32x32{extension}", 32, 32),
@@ -50,20 +49,19 @@ public static class SizePresets
                     [16, 32, 48],
                     "favicon.ico");
             case Pwa:
-                return new SizePreset(Pwa, Square(PwaSizes, size => $"icon-{size}{extension}"), [], null);
+                return new SizePreset(Square(PwaSizes, size => $"icon-{size}{extension}"), [], null);
             case Android:
                 var android = AndroidDensities
                     .Select(x => new SizeEntry(Path.Combine($"mipmap-{x.Density}", $"ic_launcher{extension}"), x.Size, x.Size))
                     .Append(new SizeEntry($"playstore-icon{extension}", 512, 512))
                     .ToArray();
-                return new SizePreset(Android, android, [], null);
+                return new SizePreset(android, [], null);
             case Ios:
-                return new SizePreset(Ios, Square(IosSizes, size => $"AppIcon-{size}{extension}"), [], null);
+                return new SizePreset(Square(IosSizes, size => $"AppIcon-{size}{extension}"), [], null);
             case Windows:
-                return new SizePreset(Windows, Square(WindowsSizes, size => $"{name}-{size}{extension}"), WindowsSizes, $"{name}.ico");
+                return new SizePreset(Square(WindowsSizes, size => $"{name}-{size}{extension}"), WindowsSizes, $"{name}.ico");
             case Scales:
                 return new SizePreset(
-                    Scales,
                     [
                         new SizeEntry($"{name}{extension}", baseWidth, baseHeight),
                         new SizeEntry($"{name}@2x{extension}", baseWidth * 2, baseHeight * 2),
@@ -77,7 +75,7 @@ public static class SizePresets
     }
 
     public static SizePreset Custom(IReadOnlyList<int> sizes, string name, string extension, bool ico) =>
-        new("custom", Square(sizes, size => $"{name}-{size}{extension}"), ico ? sizes.Where(static x => x <= 256).ToArray() : [], ico ? $"{name}.ico" : null);
+        new(Square(sizes, size => $"{name}-{size}{extension}"), ico ? sizes.Where(static x => x <= 256).ToArray() : [], ico ? $"{name}.ico" : null);
 
     private static SizeEntry[] Square(IEnumerable<int> sizes, Func<int, string> fileName) =>
         sizes.Select(size => new SizeEntry(fileName(size), size, size)).ToArray();

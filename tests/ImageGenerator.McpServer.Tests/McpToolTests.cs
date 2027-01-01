@@ -35,11 +35,11 @@ public sealed class McpToolTests
             [ToolNames.ConvertImage, ToolNames.CropImage, ToolNames.EditImage, ToolNames.ExportImageSizes, ToolNames.GenerateImage, ToolNames.GetImageInfo, ToolNames.ListImages, ToolNames.MakeTransparent, ToolNames.ResizeImage, ToolNames.TrimImage],
             names.Order(StringComparer.Ordinal));
 
-        // Parameters resolved from DI and CancellationToken are not part of the schema
         var writers = tools.Where(static tool => tool.JsonSchema.GetProperty("properties").TryGetProperty("overwrite", out _)).ToArray();
         Assert.Equal(8, writers.Length);
         Assert.All(writers, static tool => Assert.True(tool.ProtocolTool.Annotations?.DestructiveHint));
 
+        // Parameters resolved from DI and CancellationToken are not part of the schema
         var generate = tools.First(static x => x.Name == ToolNames.GenerateImage);
         var properties = generate.JsonSchema.GetProperty("properties").EnumerateObject().Select(static x => x.Name).ToArray();
         Assert.Contains("prompt", properties);
@@ -203,6 +203,75 @@ public sealed class McpToolTests
         {
             factory.Foundry.StatusCode = HttpStatusCode.OK;
         }
+    }
+
+    [Fact]
+    public async Task GenerateImageReportsSavedImagesOnFailure()
+    {
+        // Arrange
+        await using var client = await factory.CreateMcpClientAsync(TestContext.Current.CancellationToken);
+        var directory = Path.Combine(factory.OutputDirectory, "partial");
+        factory.Foundry.ResponseStatuses.Enqueue(HttpStatusCode.OK);
+        factory.Foundry.ResponseStatuses.Enqueue(HttpStatusCode.BadRequest);
+
+        // Act
+        var result = await client.CallToolAsync(
+            ToolNames.GenerateImage,
+            new Dictionary<string, object?> { ["prompt"] = "Icon", ["count"] = 2, ["outputPath"] = Path.Combine(directory, "icon.png") },
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.True(result.IsError);
+        var saved = Assert.Single(Directory.GetFiles(directory));
+        Assert.Contains(saved, GetText(result), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GenerateImageDoesNotSaveInvalidImage()
+    {
+        // Arrange
+        await using var client = await factory.CreateMcpClientAsync(TestContext.Current.CancellationToken);
+        var outputPath = Path.Combine(factory.OutputDirectory, "generate", "invalid.png");
+        var imageData = factory.Foundry.ImageData;
+        factory.Foundry.ImageData = new byte[] { 0x00 };
+        try
+        {
+            // Act
+            var result = await client.CallToolAsync(
+                ToolNames.GenerateImage,
+                new Dictionary<string, object?> { ["prompt"] = "Icon", ["outputPath"] = outputPath },
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            // Assert
+            Assert.True(result.IsError);
+            Assert.False(File.Exists(outputPath));
+        }
+        finally
+        {
+            factory.Foundry.ImageData = imageData;
+        }
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    public async Task GenerateImageRetriesTransientError(HttpStatusCode status)
+    {
+        // Arrange
+        await using var retryFactory = new TestApplicationFactory { MaxRetries = 1 };
+        retryFactory.Foundry.ResponseStatuses.Enqueue(status);
+        await using var client = await retryFactory.CreateMcpClientAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await client.CallToolAsync(
+            ToolNames.GenerateImage,
+            new Dictionary<string, object?> { ["prompt"] = "Icon" },
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        Assert.NotEqual(true, result.IsError);
+        Assert.Equal(2, retryFactory.Foundry.Requests.Count);
+        Assert.Single(Directory.GetFiles(retryFactory.OutputDirectory));
     }
 
     //--------------------------------------------------------------------------------

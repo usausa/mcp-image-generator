@@ -5,6 +5,7 @@ namespace ImageGenerator.McpServer.Settings;
 public sealed class ImageGeneratorSetting
 {
     [Required]
+    [Url]
     public string Endpoint { get; set; } = default!;
 
     [Required]

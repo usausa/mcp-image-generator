@@ -200,12 +200,12 @@ public sealed class ImageGenerationService : IDisposable
             using var document = JsonDocument.Parse(responseBody);
             var root = document.RootElement;
 
-            if (!root.TryGetProperty("data", out var data) || (data.ValueKind != JsonValueKind.Array) || (data.GetArrayLength() == 0))
+            if ((root.ValueKind != JsonValueKind.Object) || !root.TryGetProperty("data", out var data) || (data.ValueKind != JsonValueKind.Array) || (data.GetArrayLength() == 0))
             {
                 throw new AppException(AppErrorCode.GenerationNoData, "The API returned no image data.");
             }
 
-            if (!data[0].TryGetProperty("b64_json", out var b64) || (b64.ValueKind != JsonValueKind.String))
+            if ((data[0].ValueKind != JsonValueKind.Object) || !data[0].TryGetProperty("b64_json", out var b64) || (b64.ValueKind != JsonValueKind.String))
             {
                 throw new AppException(AppErrorCode.GenerationNoData, "The API returned no image data (b64_json is missing).");
             }
